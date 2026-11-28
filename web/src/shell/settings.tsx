@@ -3,7 +3,7 @@ import { t } from "@lingui/core/macro";
 import { Trans } from "@lingui/react/macro";
 import { useDialog } from "@nand2tetris/components/dialog";
 import { BaseContext } from "@nand2tetris/components/stores/base.context.js";
-import { useContext, useEffect, useMemo, useState } from "react";
+import { useContext, useEffect, useMemo, useRef, useState } from "react";
 import { AppContext } from "../App.context";
 import { PageContext } from "../Page.context";
 import "../pico/button-group.scss";
@@ -11,6 +11,7 @@ import "../pico/property.scss";
 import "./settings.scss";
 import { TrackingDisclosure } from "../tracking";
 import { getVersion, setVersion } from "../versions";
+import { zipFolder } from "./zip";
 
 const showUpgradeFs = true;
 
@@ -33,6 +34,30 @@ export const Settings = () => {
     localFsRoot ? "pc" : "browser",
   );
   const [upgrading, setUpgrading] = useState(false);
+  const [downloading, setDownloading] = useState(false);
+  const downloadRef = useRef<HTMLAnchorElement>(null);
+
+  const downloadProjects = async () => {
+    if (!downloadRef.current || downloading) {
+      return;
+    }
+    setDownloading(true);
+    try {
+      const url = await zipFolder(fs, localFsRoot ? "/" : "/projects");
+      downloadRef.current.href = url;
+      downloadRef.current.download = "projects.zip";
+      downloadRef.current.click();
+      URL.revokeObjectURL(url);
+    } catch (err) {
+      console.error("Failed to download projects", { err });
+      setStatus({
+        message: t`Failed to download projects folder.`,
+        severity: "ERROR",
+      });
+    } finally {
+      setDownloading(false);
+    }
+  };
 
   useEffect(() => {
     if (localFsRoot) {
@@ -394,13 +419,10 @@ export const Settings = () => {
                         pointerEvents: storageMode === "pc" ? "auto" : "none",
                       }}
                     >
+                      <a ref={downloadRef} style={{ display: "none" }} />
                       <button
-                        onClick={() =>
-                          window.open(
-                            "https://drive.google.com/open?id=1oD0WMJRq1UPEFEXWphKXR6paFwWpBS4o",
-                            "_blank",
-                          )
-                        }
+                        disabled={downloading}
+                        onClick={downloadProjects}
                         data-tooltip={t`Download (one time) before using PC Storage`}
                         data-placement="bottom"
                         style={{ width: "100%" }}

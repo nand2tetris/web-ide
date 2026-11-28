@@ -1,10 +1,9 @@
-import { FileSystem, Stats } from "@davidsouther/jiffies/fs.ts";
+import { Stats } from "@davidsouther/jiffies/fs.ts";
 import { t } from "@lingui/core/macro";
 import { Trans } from "@lingui/react/macro";
 import { useDialog } from "@nand2tetris/components/dialog";
 import { sortFiles } from "@nand2tetris/components/file_utils";
 import { BaseContext } from "@nand2tetris/components/stores/base.context.js";
-import type JSZip from "jszip";
 import {
   useCallback,
   useContext,
@@ -16,7 +15,7 @@ import {
 import { AppContext } from "../App.context";
 import { Icon } from "../pico/icon";
 import "./file_select.scss";
-import { newZip } from "./zip";
+import { zipFolder } from "./zip";
 
 export const Selected = "file selected";
 
@@ -128,19 +127,6 @@ const FileEntry = ({
   );
 };
 
-async function buildZip(zip: JSZip, fs: FileSystem, cwd: string) {
-  for (const entry of await fs.scandir(cwd)) {
-    if (entry.isDirectory()) {
-      const folder = zip.folder(entry.name);
-      if (folder) {
-        await buildZip(folder, fs, `${cwd}/${entry.name}`);
-      }
-    } else {
-      zip.file(entry.name, await fs.readFile(`${cwd}/${entry.name}`));
-    }
-  }
-}
-
 function isFileValid(filename: string, validSuffixes: string[]) {
   return validSuffixes
     .map((suffix) => filename.endsWith(suffix))
@@ -236,10 +222,7 @@ export const FilePicker = () => {
       return;
     }
 
-    const zip = await newZip();
-    await buildZip(zip, fs, chosen.path);
-    const blob = await zip.generateAsync({ type: "blob" });
-    const url = URL.createObjectURL(blob);
+    const url = await zipFolder(fs, chosen.path);
     downloadRef.current.href = url;
     downloadRef.current.download = chosen.path.split("/").pop() ?? chosen.path;
     downloadRef.current.click();

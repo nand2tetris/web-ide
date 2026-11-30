@@ -3,7 +3,7 @@ import { FileSystem } from "@davidsouther/jiffies/fs.ts";
 import { NodeFileSystemAdapter } from "@davidsouther/jiffies/fs_node.ts";
 import { compile } from "@nand2tetris/simulator/jack/compiler.js";
 import * as fsCore from "fs";
-import path, { dirname, parse, resolve } from "path";
+import path, { parse, resolve } from "path";
 import yargs from "yargs";
 import { hideBin } from "yargs/helpers";
 import { main } from "./grading.js";
@@ -38,12 +38,12 @@ yargs(hideBin(process.argv))
   )
   .command(
     "run <file>",
-    "Run a NAND2Tetris file. If the file is .tst, executes the test. If the file is .hdl, starts a terminal session for the chip. If the file is .asm, .hack, .vm, or .jack, loads (possibly after compilation) the file into memory and starts the machine execution.",
+    "Run a NAND2Tetris test script or check a program against a matching .tst script.",
     (yargs) =>
       yargs
         .positional("file", {
           type: "string",
-          describe: "Path to nand2tetris tst file to execute.",
+          describe: "Path to a .tst, .asm, or .hack file.",
         })
         .option("debug", {
           type: "boolean",
@@ -60,20 +60,32 @@ yargs(hideBin(process.argv))
           describe:
             "When set, look for the java IDE jars in this path and compare both runs.",
         }),
-    (argv) => {
-      console.log("nand2tetris command run", argv);
-      const { name, ext } = parse(argv.file ?? "");
+    async (argv) => {
+      const resolvedTarget = resolve(argv.file ?? process.cwd());
+      const { dir, base, name, ext } = parse(resolvedTarget);
       switch (ext) {
         case "":
         case ".tst":
-          console.log("tst");
-          testRunner(dirname(resolve(argv.file ?? process.cwd())), name);
+        case ".asm":
+        case ".hack": {
+          const result = await testRunner(dir, ext ? base : name);
+          if (result.error) {
+            console.error(result.error);
+            process.exitCode = 1;
+          } else if (!result.pass) {
+            console.error(`Test ${result.name} failed:\n${result.out}`);
+            process.exitCode = 1;
+          } else {
+            console.log(`Test ${result.name} passed:\n${result.out}`);
+          }
           break;
+        }
         case ".hdl":
           console.log("hdl");
           break;
         default:
-          console.log("unknown", ext);
+          console.error("unknown", ext);
+          process.exitCode = 1;
           break;
       }
     },

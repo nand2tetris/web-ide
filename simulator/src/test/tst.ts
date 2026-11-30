@@ -129,13 +129,19 @@ export abstract class Test<IS extends TestInstruction = TestInstruction> {
     return this._step?.done ?? false;
   }
 
+  private maxSteps?: number;
+  private executedSteps = 0;
+
   async step() {
     let iterations = 0;
     while (!this._step.done) {
+      if (this.maxSteps !== undefined && ++this.executedSteps > this.maxSteps) {
+        throw new Error(`Test exceeded maximum step limit (${this.maxSteps})`);
+      }
       // A script using ',' in a loop (e.g. `while ... { tick, tock, }`) never
-      // reaches a stop, so yield to the event loop now and then to let the UI
-      // and keyboard events through instead of freezing the tab.
-      if (++iterations % YIELD_EVERY === 0) {
+      // reaches a stop, so yield to the event loop now and then in interactive
+      // UI runs (when `maxSteps` is unset) to let UI events through.
+      if (this.maxSteps === undefined && ++iterations % YIELD_EVERY === 0) {
         await new Promise((resolve) => setTimeout(resolve, 0));
       }
       await this._step.value.do(this);
@@ -151,9 +157,15 @@ export abstract class Test<IS extends TestInstruction = TestInstruction> {
     return true;
   }
 
-  async run() {
+  async run(options?: { maxSteps?: number }) {
     this.reset();
-    while (!(await this.step()));
+    this.maxSteps = options?.maxSteps;
+    this.executedSteps = 0;
+    try {
+      while (!(await this.step()));
+    } finally {
+      this.maxSteps = undefined;
+    }
   }
 
   protected readonly breakpoints: Map<string, number> = new Map();

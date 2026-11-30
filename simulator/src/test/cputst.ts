@@ -12,6 +12,7 @@ export class CPUTest extends Test<CPUTestInstruction> {
   cpu: CPU;
   private ticks = 0;
   private doLoad?: AsyncAction<string>;
+  private romPreloaded = false;
   fileLoaded = false;
   hasLoad = false;
 
@@ -24,12 +25,16 @@ export class CPUTest extends Test<CPUTestInstruction> {
       doLoad?: AsyncAction<string>;
       compareTo?: Action<string>;
       requireLoad?: boolean;
+      romPreloaded?: boolean;
     } = {},
   ): Result<CPUTest, Error> {
     const test = new CPUTest(options);
+    test.romPreloaded = options.romPreloaded ?? false;
 
-    test.hasLoad = tst.lines.some(
-      (line) => isTstCommand(line) && line.op.op == "load",
+    test.hasLoad = tst.lines.some((line) =>
+      isTstCommand(line)
+        ? line.op.op == "load"
+        : line.statements.some((cmd) => cmd.op.op == "load"),
     );
 
     return fill(test, tst, options.requireLoad);
@@ -55,7 +60,7 @@ export class CPUTest extends Test<CPUTestInstruction> {
   }
 
   override async step() {
-    if (!this.hasLoad && this.cpu.ROM.isEmpty()) {
+    if (!this.hasLoad && !this.romPreloaded && this.cpu.ROM.isEmpty()) {
       throw new Error(
         "Cannot execute the test without first loading an .asm or .hack file",
       );

@@ -135,6 +135,7 @@ const Header = () => {
               return (
                 <li
                   key={icon}
+                  aria-current={href === `/${pathname}` ? "page" : undefined}
                   data-tooltip={tooltip}
                   data-placement="bottom"
                   onClick={() => {

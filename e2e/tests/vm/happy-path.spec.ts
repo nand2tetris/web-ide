@@ -10,7 +10,7 @@ test(
     // Act 1: load SimpleAdd.vm and run the bundled VME.tst with zero failures
     await vmPage.loadProjectFile("07", "SimpleAdd", "SimpleAdd.vm");
 
-    const testPanel = new TestPanel(vmPage.page);
+    const testPanel = new TestPanel(vmPage.page, "Run Test");
     await testPanel.runTest();
     expect(await testPanel.getFailureCount()).toBe(0);
 

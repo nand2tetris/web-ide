@@ -241,6 +241,7 @@ const VM = () => {
                     </button>
                   }
                   runner={vmRunner.current}
+                  overrideTooltips={{ step: t`Step Code`, run: t`Run Code` }}
                   disabled={!state.controls.valid}
                   speed={state.config.speed}
                   onSpeedChange={(speed) => onSpeedChange(speed, false)}
@@ -348,6 +349,7 @@ const VM = () => {
           setPath={setPath}
           showClear={true}
           defaultTst={DEFAULT_TEST}
+          overrideTooltips={{ step: t`Step Test`, run: t`Run Test` }}
           speed={state.config.testSpeed}
           onSpeedChange={(speed) => onSpeedChange(speed, true)}
           disabled={!state.controls.valid}

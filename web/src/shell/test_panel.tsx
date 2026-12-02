@@ -162,6 +162,10 @@ export const TestPanel = ({
     setDiffDisplay(generateDiffs(cmp, out));
   }, [out, cmp]);
 
+  // Show the test script whenever a new one is loaded
+  const [selectedTab, setSelectedTab] = useState(0);
+  useEffect(() => setSelectedTab(0), [tst]);
+
   const editWarning = (
     <dialog open={editDialog.isOpen}>
       <article>
@@ -251,7 +255,7 @@ export const TestPanel = ({
         </>
       }
     >
-      <TabList>
+      <TabList tabIndex={{ value: selectedTab, set: setSelectedTab }}>
         <Tab title={t`Test Script`} onSelect={() => setSelectedTestTab("tst")}>
           <Editor
             value={tst}

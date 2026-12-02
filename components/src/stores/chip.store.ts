@@ -423,8 +423,9 @@ export function makeChipStore(
         dir ??= _dir;
 
         const tst = await fs.readFile(`${dir}/${name}.tst`);
+        const cmp = await fs.readFile(`${dir}/${name}.cmp`).catch(() => "");
 
-        dispatch.current({ action: "setFiles", payload: { tst, cmp: "" } });
+        dispatch.current({ action: "setFiles", payload: { tst, cmp } });
         dispatch.current({ action: "setTest", payload: name });
         this.compileTest(tst, dir);
       } catch (e) {

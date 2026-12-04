@@ -262,7 +262,18 @@ export const Monaco = ({
     ]);
   }, [error, language, editorReady]);
 
+  // Typing fast can get ahead of React, so `value` may come back as an older
+  // copy of what was typed. Passing it on would replace the whole text and
+  // move the cursor to the end (#788), so only pass on values not typed here.
+  const typed = useRef<string[]>([]);
+  const isTyped = typed.current.includes(value);
+  useEffect(() => {
+    const i = typed.current.indexOf(value);
+    typed.current = i < 0 ? [] : typed.current.slice(i + 1);
+  }, [value]);
+
   const onValueChange = (v = "") => {
+    typed.current.push(v);
     calculateHeight();
     onChange(v);
   };
@@ -270,7 +281,7 @@ export const Monaco = ({
   return (
     <MonacoEditor
       options={{ readOnly: disabled }}
-      value={value}
+      value={isTyped ? undefined : value}
       language={language}
       path={path}
       onChange={onValueChange}

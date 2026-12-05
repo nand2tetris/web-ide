@@ -101,3 +101,21 @@ describe("overlapping fs writes (#363)", () => {
     expect(await fs.readFile("Main.jack")).toBe("class Main {} // newest"); // fails if race
   });
 });
+
+describe("empty project folder (#533)", () => {
+  it("loads with no files and accepts new ones", async () => {
+    const s = mk();
+    const disk: Record<string, string> = {};
+    const fs = new FileSystem(new ObjectFileSystemAdapter(disk));
+    await s.actions.loadProject(fs, "empty / *.jack");
+    expect(s.state.title).toBe("empty / *.jack");
+    expect(s.state.fs).toBe(fs);
+    expect(s.state.files).toEqual({});
+    expect(s.state.isValid).toBe(true);
+
+    await s.actions.writeFile("Main");
+    expect(Object.keys(s.state.files)).toEqual(["Main"]);
+    expect(s.state.compiled.Main.valid).toBe(true);
+    expect(await fs.readFile("Main.jack")).toBe("class Main {\n\n}\n");
+  });
+});

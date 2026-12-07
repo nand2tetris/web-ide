@@ -70,13 +70,15 @@ export const Compiler = () => {
           (entry) => entry.isFile() && entry.name.endsWith(".jack"),
         ).length == 0;
 
+      // An empty folder is a valid project: new files can be added to it.
+      actions.loadProject(fs, `${handle.name} / *.jack`);
+      setEditable(true);
       if (empty) {
-        setStatus("No .jack files in the selected folder");
+        setStatus("No .jack files in the selected folder; use + to create one");
         setSuppressStatus(true);
       } else {
         setStatus("");
-        actions.loadProject(fs, `${handle.name} / *.jack`);
-        setEditable(true);
+        setSuppressStatus(false);
       }
     } else {
       loadRef.current?.click();
@@ -216,7 +218,9 @@ export const Compiler = () => {
                 data-tooltip={`Compile all the opened Jack files`}
                 data-placement="bottom"
                 onClick={compileFiles}
-                disabled={!state.isValid}
+                disabled={
+                  !state.isValid || Object.keys(state.files).length === 0
+                }
               >
                 <Trans>Compile</Trans>
               </button>

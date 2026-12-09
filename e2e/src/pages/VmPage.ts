@@ -33,11 +33,11 @@ export class VmPage {
   }
 
   async step(): Promise<void> {
-    await this.clickRunbarButton("Step");
+    await this.clickRunbarButton("Step Code");
   }
 
   async run(): Promise<void> {
-    await this.clickRunbarButton("Run");
+    await this.clickRunbarButton("Run Code");
   }
 
   async reset(): Promise<void> {

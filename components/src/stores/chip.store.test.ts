@@ -63,7 +63,7 @@ describe("ChipStore", () => {
       expect(store.state.controls.chipName).toBe("Not");
       expect(store.state.files.hdl).toBe(not.hdl);
       expect(store.state.files.tst).toBe(not.tst);
-      expect(store.state.files.cmp).toBe("");
+      expect(store.state.files.cmp).toBe(not.cmp);
       expect(store.state.files.out).toBe("");
     });
 

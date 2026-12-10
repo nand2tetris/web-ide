@@ -4,6 +4,7 @@ import {
 } from "@davidsouther/jiffies/fs.ts";
 import { isOk } from "@davidsouther/jiffies/result.ts";
 import * as not from "@nand2tetris/projects/project_01/01_not.js";
+import * as xor from "@nand2tetris/projects/project_01/04_xor.js";
 import { HDL } from "@nand2tetris/simulator/languages/hdl.js";
 import { produce } from "immer";
 import { MutableRefObject } from "react";
@@ -132,6 +133,40 @@ describe("ChipStore", () => {
       });
       expect(state.store.state.sim.pending).toBe(false);
       expect(state.store.state.sim.chip[0].out().busVoltage).toBe(0);
+    });
+  });
+
+  describe("builtin", () => {
+    const broken = xor.hdl.replace("PARTS:", "");
+
+    const state = cleanState(async () => {
+      const store = testChipStore({
+        "projects/01/Xor.hdl": broken,
+        "projects/01/Xor.tst": xor.tst,
+        "projects/01/Xor.cmp": xor.cmp,
+      });
+      await store.actions.initialize();
+      await store.actions.loadChip("projects/01/Xor.hdl");
+      return { store };
+    }, beforeEach);
+
+    it("shows the original chip", async () => {
+      await state.store.actions.toggleBuiltin();
+      expect(state.store.state.files.hdl).toBe(
+        convertToBuiltin("Xor", xor.hdl),
+      );
+    });
+
+    it("clears errors", async () => {
+      await state.store.actions.toggleBuiltin();
+      expect(state.store.setStatus).toHaveBeenLastCalledWith("");
+      expect(state.store.state.controls.error).toBeUndefined();
+    });
+
+    it("restores the user's hdl", async () => {
+      await state.store.actions.toggleBuiltin();
+      await state.store.actions.toggleBuiltin();
+      expect(state.store.state.files.hdl).toBe(broken);
     });
   });
 

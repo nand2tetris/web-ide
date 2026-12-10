@@ -221,12 +221,18 @@ export const VM_PROJECTS: Record<"07" | "08", string[]> = {
 
 function partitionChips(project: "01" | "02" | "03" | "05", chips: string[]) {
   const base = CHIP_PROJECTS[project];
+  // Builtin only chips (like Nand and DFF) come first.
+  const builtin = BUILTIN_CHIP_PROJECTS[project].filter((name) =>
+    chips.includes(name),
+  );
   // Get all the default project chips, in order, and remove those that aren't in `chips`.
   const core = base.filter((name) => chips.includes(name));
   // Get all the chips that aren't in base.
-  const rest = chips.filter((name) => !base.includes(name));
+  const rest = chips.filter(
+    (name) => !base.includes(name) && !builtin.includes(name),
+  );
   rest.sort();
-  return [...core, ...rest];
+  return [...builtin, ...core, ...rest];
 }
 
 export function sortChips(project: string, chips: string[]): string[] {

@@ -9,7 +9,7 @@ export const hdl = `// This file is part of www.nand2tetris.org
 CHIP Nand {
     IN a, b;
     OUT out;
-    
+
     PARTS:
     BUILTIN Nand;
 }`;
@@ -19,6 +19,8 @@ export const tst = `// This file is part of www.nand2tetris.org
 // by Nisan and Schocken, MIT Press.
 // File name: Nand.tst
 
+load Nand.hdl,
+compare-to Nand.cmp,
 output-list a b out;
 
 set a 0,

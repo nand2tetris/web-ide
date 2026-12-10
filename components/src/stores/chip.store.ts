@@ -56,6 +56,21 @@ export function convertToBuiltin(name: string, hdl: string) {
   return hdl.replace(/PARTS:[\s\S]*?(?=CLOCKED|\})/, `\n\tBUILTIN ${name};\n`);
 }
 
+// The chip's HDL as it comes with the course, before any user edits.
+// The builtin view is made from this, so user changes don't show up in it.
+async function originalHdl(name: string): Promise<string | undefined> {
+  const { ChipProjects } = await import("@nand2tetris/projects/full.js");
+  for (const project of Object.values(ChipProjects)) {
+    const chips: Record<string, string> = project.CHIPS;
+    const builtins: Record<string, string> = project.BUILTIN_CHIPS;
+    const hdl = chips[`${name}.hdl`] ?? builtins[name];
+    if (hdl) {
+      return hdl;
+    }
+  }
+  return undefined;
+}
+
 export interface ChipPageState {
   title?: string;
   files: Files;
@@ -269,17 +284,20 @@ export function makeChipStore(
       state.controls.usingBuiltin = usingBuiltin;
     },
 
-    displayBuiltin(state: ChipPageState) {
+    displayBuiltin(state: ChipPageState, original?: string) {
       backupHdl = state.files.hdl;
       this.setFiles(state, {
-        hdl: convertToBuiltin(state.controls.chipName, state.files.hdl),
+        hdl: convertToBuiltin(
+          state.controls.chipName,
+          original ?? state.files.hdl,
+        ),
       });
     },
 
-    toggleBuiltin(state: ChipPageState) {
+    toggleBuiltin(state: ChipPageState, original?: string) {
       state.controls.usingBuiltin = usingBuiltin;
       if (usingBuiltin) {
-        this.displayBuiltin(state);
+        this.displayBuiltin(state, original);
       } else {
         this.setFiles(state, { hdl: backupHdl });
       }
@@ -372,7 +390,10 @@ export function makeChipStore(
 
       if (usingBuiltin) {
         await this.loadBuiltin();
-        dispatch.current({ action: "displayBuiltin" });
+        dispatch.current({
+          action: "displayBuiltin",
+          payload: await originalHdl(name),
+        });
       }
     },
 
@@ -552,11 +573,13 @@ export function makeChipStore(
         return;
       }
       this.replaceChip(Ok(nextChip));
+      setStatus("");
     },
 
     async toggleBuiltin() {
       usingBuiltin = !usingBuiltin;
-      dispatch.current({ action: "toggleBuiltin" });
+      const original = usingBuiltin ? await originalHdl(_chipName) : undefined;
+      dispatch.current({ action: "toggleBuiltin", payload: original });
       if (usingBuiltin) {
         await this.loadBuiltin();
       } else {

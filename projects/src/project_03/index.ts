@@ -12,6 +12,9 @@ import * as RAM4k from "./07_ram4k.js";
 import * as RAM16k from "./08_ram16k.js";
 
 export const CHIPS = {
+  "DFF.hdl": DFF.hdl,
+  "DFF.tst": DFF.tst,
+  "DFF.cmp": DFF.cmp,
   "Bit.hdl": Bit.hdl,
   "Bit.tst": Bit.tst,
   "Bit.cmp": Bit.cmp,

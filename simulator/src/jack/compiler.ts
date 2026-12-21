@@ -47,6 +47,12 @@ function isOsClass(name: string): boolean {
   return osClasses.has(name);
 }
 
+function isThis({ term, rest }: Expression): boolean {
+  if (rest.length > 0) return false;
+  if (term.termType === "groupedExpression") return isThis(term.expression);
+  return term.termType === "keywordLiteral" && term.value === "this";
+}
+
 function isError(value: unknown): value is CompilationError {
   return (value as CompilationError).message != undefined;
 }
@@ -517,16 +523,14 @@ export class Compiler {
   compileSubroutineCall(call: SubroutineCall) {
     const attributes = this.classifySubroutineCall(call);
 
+    // Constructors for classes without fields don't allocate an object.
     if (
       attributes.className === "Memory" &&
       attributes.subroutineName === "deAlloc" &&
-      this.fieldNum === 0
+      this.fieldNum === 0 &&
+      call.parameters.length === 1 &&
+      isThis(call.parameters[0])
     ) {
-      for (const param of call.parameters) {
-        this.compileExpression(param);
-        this.write("pop temp 0");
-      }
-
       this.write("push constant 0");
       return;
     }

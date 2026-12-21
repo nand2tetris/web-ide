@@ -125,7 +125,7 @@ describe("compiler", () => {
     }
   });
 
-  it("compiles a class with no fields", () => {
+  it.each(["this", "((this))"])("skips deAlloc(%s) without fields", (arg) => {
     const compiled = compile({
       NoField: `
         class NoField {
@@ -133,7 +133,7 @@ describe("compiler", () => {
                 return this;
             }
             method void dispose() {
-              do Memory.deAlloc(this);
+              do Memory.deAlloc(${arg});
               return;
             }
         }
@@ -160,5 +160,24 @@ describe("compiler", () => {
     expect(mainVm).toContain("function Main.main 1");
     expect(mainVm).toContain("call NoField.new 0");
     expect(mainVm).toContain("call NoField.dispose 1");
+  });
+
+  it("frees an array in a class with no fields", () => {
+    const compiled = compile({
+      Main: `
+        class Main {
+            function void main() {
+                var Array a;
+                let a = Array.new(3);
+                do Memory.deAlloc(a);
+                return;
+            }
+        }
+      `,
+    });
+
+    expect(compiled["Main"]).toMatch(
+      /push local 0\s+call Memory.deAlloc 1\s+pop temp 0/,
+    );
   });
 });
